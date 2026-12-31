@@ -82,11 +82,23 @@ export async function fetchPublicPage(rawUrl: string): Promise<{ html: string; u
     // Many recipe sites refuse requests from cloud servers; try once more
     // through Browserbase's network before giving up
     if (isBlockedStatus(response.status)) {
-      const viaBrowserbase = await fetchThroughBrowserbase(url.href).catch(() => null);
+      const viaBrowserbase = await fetchThroughBrowserbase(url.href).catch((error) => {
+        console.error("Browserbase fetch failed", url.host, error);
+        return null;
+      });
       if (viaBrowserbase && viaBrowserbase.status >= 200 && viaBrowserbase.status < 300 && /html/i.test(viaBrowserbase.contentType)) {
         if (viaBrowserbase.body.length > MAX_BYTES) throw new PageFetchError("That page is too large to import.");
         return { html: viaBrowserbase.body, url: url.href };
       }
+      // Shows in the server logs which way it failed
+      console.warn("Recipe site blocked the import", {
+        host: url.host,
+        direct: response.status,
+        browserbase: viaBrowserbase ? `${viaBrowserbase.status} ${viaBrowserbase.contentType}` : "not configured or failed",
+      });
+      throw new PageFetchError(
+        "That website doesn't let apps read its recipes. Copy the recipe from the page and use Paste text instead.",
+      );
     }
     if (!response.ok) throw new PageFetchError(`That website returned an error (${response.status}).`);
     if (!/html/i.test(response.headers.get("content-type") ?? "")) {
