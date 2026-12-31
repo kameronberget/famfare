@@ -49,8 +49,11 @@ export async function redeemKidCode(
   client: { key: string; userAgent: string | null },
 ): Promise<{ tokenHash: string; familyId: string; memberId: string; label: string }> {
   const admin = createAdminClient();
-  const { data: allowed } = await admin.rpc("allow_kid_login_attempt", { p_client_key: client.key });
-  if (!allowed) throw new KidCodeError("Too many tries. Wait a few minutes, then try again.");
+  const { data: allowed, error: limitError } = await admin.rpc("allow_kid_login_attempt", { p_client_key: client.key });
+  // A failed check is a server problem (e.g. a wrong SUPABASE_SECRET_KEY or a
+  // missing migration), not the kid's fault: say so instead of "too many tries"
+  if (limitError) throw new Error(`Kid sign-in rate check failed: ${limitError.message}`);
+  if (allowed !== true) throw new KidCodeError("Too many tries. Wait a few minutes, then try again.");
 
   let column: "code_hash" | "token_hash";
   let hash: string;

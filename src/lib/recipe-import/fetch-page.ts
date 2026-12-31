@@ -1,8 +1,15 @@
 import "server-only";
 import { lookup } from "node:dns/promises";
+import { fetchThroughBrowserbase } from "@/lib/grocers/browser";
 import { isPublicAddress } from "./addresses";
 
 export class PageFetchError extends Error {}
+
+// Answers that usually mean "we don't serve bots or cloud servers" rather than
+// "this page doesn't exist"
+export function isBlockedStatus(status: number) {
+  return status === 401 || status === 403 || status === 429 || status === 503;
+}
 
 const MAX_BYTES = 3 * 1024 * 1024;
 const MAX_REDIRECTS = 4;
@@ -71,6 +78,15 @@ export async function fetchPublicPage(rawUrl: string): Promise<{ html: string; u
       if (!location) throw new PageFetchError("That link redirects nowhere.");
       url = new URL(location, url);
       continue;
+    }
+    // Many recipe sites refuse requests from cloud servers; try once more
+    // through Browserbase's network before giving up
+    if (isBlockedStatus(response.status)) {
+      const viaBrowserbase = await fetchThroughBrowserbase(url.href).catch(() => null);
+      if (viaBrowserbase && viaBrowserbase.status >= 200 && viaBrowserbase.status < 300 && /html/i.test(viaBrowserbase.contentType)) {
+        if (viaBrowserbase.body.length > MAX_BYTES) throw new PageFetchError("That page is too large to import.");
+        return { html: viaBrowserbase.body, url: url.href };
+      }
     }
     if (!response.ok) throw new PageFetchError(`That website returned an error (${response.status}).`);
     if (!/html/i.test(response.headers.get("content-type") ?? "")) {

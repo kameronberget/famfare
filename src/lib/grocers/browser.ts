@@ -74,6 +74,18 @@ export async function liveViewUrl(sessionId: string) {
   return urls.debuggerFullscreenUrl;
 }
 
+// Fetch one page through Browserbase's network (with proxies), for sites that
+// block requests from cloud servers. Returns null if Browserbase isn't set up.
+export async function fetchThroughBrowserbase(url: string) {
+  if (!process.env.BROWSERBASE_API_KEY) return null;
+  const response = await browserbase().fetchAPI.create({ url, allowRedirects: true, proxies: true, format: "raw" });
+  return {
+    status: response.statusCode,
+    contentType: response.contentType,
+    body: typeof response.content === "string" ? response.content : "",
+  };
+}
+
 // End a session now (saves its context and stops billing)
 export async function releaseBrowser(sessionId: string) {
   await browserbase()
