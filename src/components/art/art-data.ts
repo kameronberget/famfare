@@ -35,5 +35,6 @@ export const ICON_ART = {
   "close": { viewBox: "0 0 24 24", body: "<path d=\"M6 6l12 12M18 6L6 18\"></path>" },
   "search": { viewBox: "0 0 24 24", body: "<path d=\"M11 4.500a6.500 6.500 0 1 0 0 13 6.500 6.500 0 0 0 0-13zM16 16l4 4\"></path>" },
   "lock": { viewBox: "0 0 24 24", body: "<path d=\"M6 11h12v9H6zM8.500 11V8a3.500 3.500 0 0 1 7 0v3\"></path>" },
+  "more": { viewBox: "0 0 24 24", body: "<path d=\"M5 12h.01M12 12h.01M19 12h.01\"></path>" },
   "star": { viewBox: "0 0 24 24", body: "<path d=\"M12 3.500l2.600 5.400 5.900.800-4.300 4.100 1.100 5.900L12 16.900l-5.300 2.800 1.100-5.900-4.300-4.100 5.900-.800z\"></path>" },
 } as const;

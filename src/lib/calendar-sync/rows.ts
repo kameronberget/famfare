@@ -17,7 +17,16 @@ export function isShareMode(value: unknown): value is ShareMode {
 
 export function syncedEventRows(
   events: RemoteEvent[],
-  source: { id: string; familyId: string; ownerMemberId: string; ownerName: string; mode: ShareMode },
+  source: {
+    id: string;
+    familyId: string;
+    ownerMemberId: string;
+    ownerName: string;
+    mode: ShareMode;
+    // Feeds: who the events are for and what kind they are (default: the owner, "other")
+    memberIds?: string[];
+    eventType?: "school" | "sports" | "party" | "appointment" | "activity" | "work" | "other";
+  },
 ) {
   if (source.mode === "off") return [];
   return events
@@ -36,8 +45,8 @@ export function syncedEventRows(
         starts_at: e.starts_at,
         ends_at: e.ends_at,
         all_day: e.all_day,
-        member_ids: [source.ownerMemberId],
-        event_type: "other" as const,
+        member_ids: source.memberIds ?? [source.ownerMemberId],
+        event_type: source.eventType ?? ("other" as const),
         visibility: "family" as const,
         cancelled_at: null,
       };

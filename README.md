@@ -219,6 +219,14 @@ calendars (needs Google's `calendar.events` and Microsoft's `Calendars.ReadWrite
 accounts connected before that are asked to reconnect). Removing the event in Famfare removes the
 copies too.
 
+**Team & school calendars:** on `/calendar`, a parent adds an iCal link (TeamReach, TeamSnap,
+GameChanger, a school). Wrapped links (Outlook Safe Links, Google redirects) and `webcal://` are
+unwrapped (`src/lib/calendar-sync/ics.ts`), and the link is fetched with the same safety checks as
+recipe links (`src/lib/public-fetch.ts`). Events for the next six months are synced into the family
+calendar, tagged with who the feed is for and its kind (sports by default); repeating events and
+their one-off changes are expanded with ical.js, and times are converted with the family's
+timezone rules. Feeds sync when added, on "Sync now", and with `/api/cron/calendar-sync`.
+
 **Calendar feed:** a parent makes the family's private iCalendar link under "Show it in other apps"
 on `/calendar` (`GET /api/calendar-feed/{token}.ics`, no sign-in). It has family events from two
 months back to a year ahead, never parents-only ones. Only the token's hash is stored, so the link

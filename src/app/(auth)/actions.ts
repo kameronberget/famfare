@@ -62,3 +62,17 @@ export async function signOut() {
   }
   redirect("/login");
 }
+
+// Sets the signed-in user's password: after a reset link, or an invite from the
+// Supabase dashboard (whose users start without one)
+export async function setPassword(_prev: FormState, formData: FormData): Promise<FormState> {
+  const password = String(formData.get("password") ?? "");
+  const confirm = String(formData.get("confirm") ?? "");
+  if (password.length < 8) return { error: "Use at least 8 characters for your password." };
+  if (password !== confirm) return { error: "Those passwords don't match." };
+
+  const supabase = await createClient();
+  const { error } = await supabase.auth.updateUser({ password });
+  if (error) return { error: "That link may have expired. Request a new one and try again." };
+  redirect("/");
+}

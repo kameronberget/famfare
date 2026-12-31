@@ -14,12 +14,15 @@ export function StuffCard({
   desktopHref,
   selected,
   now,
+  hasList,
 }: {
   item: HouseholdItem;
   href: string;
   desktopHref: string;
   selected: boolean;
   now: string;
+  // An open shopping list exists, so "we're out" items are on it right away
+  hasList: boolean;
 }) {
   const [, startTransition] = useTransition();
   const [needed, setOptimisticNeeded] = useOptimistic(Boolean(item.needed_at));
@@ -73,7 +76,7 @@ export function StuffCard({
           onList ? "bg-sun" : "bg-field hover:bg-mint"
         }`}
       >
-        {needed ? "On the list · undo" : state.kind === "due" ? "On the next list" : "We're out"}
+        {needed ? (hasList ? "On the list · undo" : "Saved for the next list · undo") : state.kind === "due" ? "On the next list" : "We're out"}
       </button>
     </div>
   );

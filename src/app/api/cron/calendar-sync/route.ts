@@ -1,14 +1,15 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { isCronAuthorized } from "@/lib/cron";
-import { accountsWithCalendars, syncAccountCalendars } from "@/lib/calendar-sync/sync";
+import { accountsWithCalendars, feedSourcesToSync, syncAccountCalendars, syncSource } from "@/lib/calendar-sync/sync";
 
 export const maxDuration = 300;
 
 // Stop starting new accounts with a minute to spare; the rest go next run
 const BUDGET_MS = 240_000;
 
-// Pulls parents' shared calendars into the family calendar. Call every 15–30
-// minutes with `Authorization: Bearer $CRON_SECRET`.
+// Pulls parents' shared calendars and the family's calendar feeds (team and
+// school iCal links) into the family calendar. Call every 15–30 minutes with
+// `Authorization: Bearer $CRON_SECRET`.
 export async function GET(request: NextRequest) {
   if (!isCronAuthorized(request)) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
@@ -24,5 +25,10 @@ export async function GET(request: NextRequest) {
       results.push({ id, status: "failed" });
     }
   }
-  return NextResponse.json({ ok: true, accounts: ids.length, synced: results.length, results });
+  const feeds = [];
+  for (const id of await feedSourcesToSync()) {
+    if (Date.now() - started > BUDGET_MS) break;
+    feeds.push({ id, status: await syncSource(id).catch(() => "failed") });
+  }
+  return NextResponse.json({ ok: true, accounts: ids.length, synced: results.length, results, feeds });
 }

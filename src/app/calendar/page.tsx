@@ -10,6 +10,7 @@ import { createClient } from "@/lib/supabase/server";
 import { formatDay, todayIn } from "@/lib/weeks";
 import { removeEvent } from "./actions";
 import { FeedLinkCard, ScanEmailButton, SuggestionCard } from "./calendar-forms";
+import { FeedsCard } from "./feeds-card";
 
 export const metadata: Metadata = { title: "Calendar · Famfare" };
 
@@ -58,7 +59,7 @@ async function FamilyCalendar({ searchParams }: Pick<PageProps<"/calendar">, "se
   // A kid using the device sees only family events (the session is the parent's)
   if (!isParent) eventsQuery = eventsQuery.eq("visibility", "family");
 
-  const [{ data: events }, { data: suggestions }, { data: accounts }, { data: feed }] = await Promise.all([
+  const [{ data: events }, { data: suggestions }, { data: accounts }, { data: feed }, { data: calendarFeeds }] = await Promise.all([
     eventsQuery,
     isParent
       ? supabase
@@ -73,6 +74,15 @@ async function FamilyCalendar({ searchParams }: Pick<PageProps<"/calendar">, "se
     isParent
       ? supabase.from("calendar_feeds").select("created_at, last_fetched_at").eq("family_id", ctx.family.id).is("revoked_at", null).maybeSingle()
       : Promise.resolve({ data: null }),
+    // Team and school calendar links this parent added
+    isParent
+      ? supabase
+          .from("calendar_sources")
+          .select("id, name, default_member_ids, last_synced_at, last_error")
+          .eq("family_id", ctx.family.id)
+          .not("ics_url", "is", null)
+          .order("created_at")
+      : Promise.resolve({ data: [] }),
   ]);
 
   const hasMail = (accounts ?? []).some((a) => grantedAccess(a.scopes).mail);
@@ -192,6 +202,18 @@ async function FamilyCalendar({ searchParams }: Pick<PageProps<"/calendar">, "se
                 No suggestions right now. Famfare checks your email every few hours; only you see what it finds.
               </Card>
             )}
+            <FeedsCard
+              members={ctx.members}
+              feeds={(calendarFeeds ?? []).map((f) => ({
+                id: f.id,
+                name: f.name,
+                memberIds: f.default_member_ids,
+                error: f.last_error ? "Couldn't sync lately; we'll keep trying." : null,
+                status: f.last_synced_at
+                  ? `Synced ${new Date(f.last_synced_at).toLocaleString("en-US", { timeZone: timezone, month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}`
+                  : "Not synced yet",
+              }))}
+            />
             <FeedLinkCard status={feedStatus(feed, timezone)} />
           </aside>
         )}

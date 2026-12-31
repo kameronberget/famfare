@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Icon, type IconName } from "@/components/art";
 
-// phone: false keeps a tab out of the five-slot phone bar (reached from Home there)
+// phone: false keeps a tab out of the five-slot phone bar; those pages are under More
 type Tab = { href: string; label: string; short: string; icon: IconName; parentOnly: boolean; phone?: false };
 
 const TABS: Tab[] = [
@@ -13,16 +13,28 @@ const TABS: Tab[] = [
   { href: "/vote", label: "Vote", short: "Vote", icon: "vote", parentOnly: false },
   { href: "/plan", label: "Plan the week", short: "Plan", icon: "calendar", parentOnly: true },
   { href: "/list", label: "Shopping list", short: "List", icon: "list", parentOnly: false },
-  { href: "/stuff", label: "Our Stuff", short: "Stuff", icon: "stuff", parentOnly: false },
+  { href: "/stuff", label: "Our Stuff", short: "Stuff", icon: "stuff", parentOnly: false, phone: false },
   { href: "/calendar", label: "Calendar", short: "Calendar", icon: "calendar", parentOnly: false, phone: false },
   { href: "/chores", label: "Chores", short: "Chores", icon: "list", parentOnly: false, phone: false },
   { href: "/points", label: "Points", short: "Points", icon: "star", parentOnly: false, phone: false },
 ];
 
-// Phones get five tabs. Parents swap Vote for Plan there (voting stays a tap
-// away from Home and Plan); kids keep Vote.
+// Pages reached from the phone's More tab, which stays lit on any of them
+export const MORE_PATHS = ["/more", "/stuff", "/calendar", "/chores", "/points", "/rate", "/family", "/vote"];
+const MORE_TAB: Tab = { href: "/more", label: "More", short: "More", icon: "more", parentOnly: false };
+
+// Phones get five tabs: four, then More. Parents swap Vote for Plan there
+// (voting stays a tap away from Home and More); kids keep Vote.
 function phoneTabs(isParent: boolean) {
-  return TABS.filter((t) => t.phone !== false && (isParent ? t.href !== "/vote" : !t.parentOnly));
+  return [...TABS.filter((t) => t.phone !== false && (isParent ? t.href !== "/vote" : !t.parentOnly)), MORE_TAB];
+}
+
+function isPhoneActive(pathname: string, href: string, isParent: boolean) {
+  if (href === "/more") {
+    // Kids have Vote as its own tab, so it doesn't light up More for them
+    return MORE_PATHS.some((p) => (isParent || p !== "/vote") && isActive(pathname, p));
+  }
+  return isActive(pathname, href);
 }
 
 function isActive(pathname: string, href: string) {
@@ -64,7 +76,7 @@ export function TabBar({ isParent }: { isParent: boolean }) {
     >
       <ul className="mx-auto flex max-w-xl px-2 pt-2 pb-1">
         {phoneTabs(isParent).map((tab) => {
-          const active = isActive(pathname, tab.href);
+          const active = isPhoneActive(pathname, tab.href, isParent);
           return (
             <li key={tab.href} className="flex-1">
               <Link

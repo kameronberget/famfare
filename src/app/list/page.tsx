@@ -16,6 +16,7 @@ import { buildList } from "./actions";
 import { GrocerPanel, type GrocerRunView } from "./grocer-panel";
 import { AddItemForm, OrderPanel } from "./list-forms";
 import { ListItems } from "./list-items";
+import { WaitingStuff } from "./waiting-stuff";
 
 export const metadata: Metadata = { title: "Shopping list · Famfare" };
 
@@ -56,6 +57,7 @@ async function ShoppingList({ searchParams }: Pick<PageProps<"/list">, "searchPa
             </Link>
           )}
         </Card>
+        <WaitingStuff ctx={ctx} />
       </>
     );
   }
@@ -150,7 +152,9 @@ async function ShoppingList({ searchParams }: Pick<PageProps<"/list">, "searchPa
             </form>
           )}
         </Card>
-      ) : (
+      ) : null}
+      {!list && <WaitingStuff ctx={ctx} />}
+      {!list ? null : (
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start lg:gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
           <div className="flex min-w-0 flex-col gap-5">
             {isParent && <AddItemForm listId={list.id} />}

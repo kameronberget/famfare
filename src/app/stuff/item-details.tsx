@@ -16,6 +16,7 @@ export function ItemDetails({
   isParent,
   now,
   neededBy,
+  hasList = true,
   showPicture = false,
 }: {
   item: HouseholdItem;
@@ -23,6 +24,8 @@ export function ItemDetails({
   now: Date;
   // Who said "we're out"
   neededBy?: string;
+  // An open shopping list exists, so "we're out" items are on it right away
+  hasList?: boolean;
   showPicture?: boolean;
 }) {
   const state = restockState(item, now);
@@ -64,7 +67,9 @@ export function ItemDetails({
       {(state.kind === "needed" || state.kind === "due") && (
         <p className="rounded-2xl bg-sun-soft px-5 py-4">
           {state.kind === "needed"
-            ? `${neededBy ?? "Someone"} said we're out, so it's on your shopping list.`
+            ? hasList
+              ? `${neededBy ?? "Someone"} said we're out, so it's on your shopping list.`
+              : `${neededBy ?? "Someone"} said we're out. It goes on the shopping list as soon as you make one.`
             : `${status}, so it goes on your next shopping list.`}
         </p>
       )}

@@ -103,14 +103,14 @@ isOneToOne: false
                   ]
                 },"calendar_sources": {
                   Row: {
-                    "can_write": boolean,"color": string | null,"connected_account_id": string,"created_at": string,"external_calendar_id": string,"family_id": string,"id": string,"last_error": string | null,"last_synced_at": string | null,"name": string,"owner_member_id": string,"share_mode": string,"updated_at": string,"user_id": string
+                    "can_write": boolean,"color": string | null,"connected_account_id": string | null,"created_at": string,"default_event_type": string,"default_member_ids": (string)[],"external_calendar_id": string,"family_id": string,"ics_url": string | null,"id": string,"last_error": string | null,"last_synced_at": string | null,"name": string,"owner_member_id": string,"share_mode": string,"updated_at": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "can_write"?: boolean,"color"?: string | null,"connected_account_id": string,"created_at"?: string,"external_calendar_id": string,"family_id": string,"id"?: string,"last_error"?: string | null,"last_synced_at"?: string | null,"name": string,"owner_member_id": string,"share_mode"?: string,"updated_at"?: string,"user_id": string
+                    "can_write"?: boolean,"color"?: string | null,"connected_account_id"?: string | null,"created_at"?: string,"default_event_type"?: string,"default_member_ids"?: (string)[],"external_calendar_id": string,"family_id": string,"ics_url"?: string | null,"id"?: string,"last_error"?: string | null,"last_synced_at"?: string | null,"name": string,"owner_member_id": string,"share_mode"?: string,"updated_at"?: string,"user_id": string
                   }
                   Update: {
-                    "can_write"?: boolean,"color"?: string | null,"connected_account_id"?: string,"created_at"?: string,"external_calendar_id"?: string,"family_id"?: string,"id"?: string,"last_error"?: string | null,"last_synced_at"?: string | null,"name"?: string,"owner_member_id"?: string,"share_mode"?: string,"updated_at"?: string,"user_id"?: string
+                    "can_write"?: boolean,"color"?: string | null,"connected_account_id"?: string | null,"created_at"?: string,"default_event_type"?: string,"default_member_ids"?: (string)[],"external_calendar_id"?: string,"family_id"?: string,"ics_url"?: string | null,"id"?: string,"last_error"?: string | null,"last_synced_at"?: string | null,"name"?: string,"owner_member_id"?: string,"share_mode"?: string,"updated_at"?: string,"user_id"?: string
                   }
                   Relationships: [
                     {

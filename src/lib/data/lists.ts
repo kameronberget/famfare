@@ -87,3 +87,18 @@ export async function getLatestInstacartRun(listId: string) {
     .maybeSingle();
   return data;
 }
+
+// Whether the family has an open list that "we're out" items join right away.
+// Same rule as set_household_item_needed: the newest draft or active list from
+// the last two weeks.
+export async function hasOpenList(familyId: string) {
+  const supabase = await createClient();
+  const { count } = await supabase
+    .from("shopping_lists")
+    .select("id", { count: "exact", head: true })
+    .eq("family_id", familyId)
+    .is("archived_at", null)
+    .in("status", ["draft", "active"])
+    .gt("created_at", new Date(Date.now() - 14 * 24 * 60 * 60 * 1000).toISOString());
+  return (count ?? 0) > 0;
+}

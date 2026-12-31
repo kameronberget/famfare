@@ -3,15 +3,21 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { getAccessToken } from "@/lib/connected-accounts";
 import { grantedAccess, type Provider } from "@/lib/oauth-providers";
 import { CalendarApiError, createRemoteEvent, deleteRemoteEvent, listCalendars, listEvents, type OutgoingEvent } from "./providers";
+import type { EventType } from "@/lib/calendar";
+import { fetchPublicCalendar } from "@/lib/public-fetch";
+import { parseIcsFeed } from "./ics";
 import { syncedEventRows, type ShareMode } from "./rows";
 
 // The family calendar shows synced events from yesterday through two months out
 const PAST_MS = 24 * 60 * 60 * 1000;
 const AHEAD_MS = 60 * 24 * 60 * 60 * 1000;
+// Team and school feeds cover whole seasons
+const FEED_AHEAD_MS = 180 * 24 * 60 * 60 * 1000;
 
 type AccountRow = { id: string; family_id: string; member_id: string; user_id: string; provider: string };
 
-async function markLost(accountId: string, error: unknown) {
+async function markLost(accountId: string | null, error: unknown) {
+  if (!accountId) return false;
   // 401/403 with a fresh token: access was withdrawn or the calendar scope is gone
   const lost = error instanceof CalendarApiError && (error.status === 401 || error.status === 403);
   if (lost) {
@@ -54,12 +60,15 @@ export async function refreshCalendarList(account: AccountRow, token: string) {
   if (gone.length > 0) await admin.from("calendar_sources").delete().in("id", gone);
 }
 
-// Brings one shared calendar's events in line with the provider for the window
+// Brings one shared calendar's events in line with its source for the window:
+// a connected account's calendar, or a calendar feed (iCal link)
 export async function syncSource(sourceId: string, token?: string): Promise<"ok" | "off" | "needs_reconnect" | "failed"> {
   const admin = createAdminClient();
   const { data: source } = await admin
     .from("calendar_sources")
-    .select("id, family_id, owner_member_id, connected_account_id, external_calendar_id, share_mode, families(timezone), family_members(display_name), connected_accounts(provider)")
+    .select(
+      "id, family_id, owner_member_id, connected_account_id, external_calendar_id, share_mode, ics_url, default_member_ids, default_event_type, families(timezone), family_members(display_name), connected_accounts(provider)",
+    )
     .eq("id", sourceId)
     .maybeSingle();
   if (!source) return "failed";
@@ -69,20 +78,27 @@ export async function syncSource(sourceId: string, token?: string): Promise<"ok"
     return "off";
   }
 
-  const accessToken = token ?? (await getAccessToken(source.connected_account_id));
-  if (!accessToken) return "needs_reconnect";
+  const isFeed = Boolean(source.ics_url);
+  const accessToken = isFeed ? null : (token ?? (source.connected_account_id ? await getAccessToken(source.connected_account_id) : null));
+  if (!isFeed && !accessToken) return "needs_reconnect";
 
   const now = Date.now();
   const timezone = source.families?.timezone ?? "America/Chicago";
   try {
-    const events = await listEvents(
-      source.connected_accounts?.provider as Provider,
-      accessToken,
-      source.external_calendar_id,
-      new Date(now - PAST_MS),
-      new Date(now + AHEAD_MS),
-      timezone,
-    );
+    const events = isFeed
+      ? parseIcsFeed(await fetchPublicCalendar(source.ics_url!), {
+          from: new Date(now - PAST_MS),
+          to: new Date(now + FEED_AHEAD_MS),
+          timezone,
+        }).events
+      : await listEvents(
+          source.connected_accounts?.provider as Provider,
+          accessToken!,
+          source.external_calendar_id,
+          new Date(now - PAST_MS),
+          new Date(now + AHEAD_MS),
+          timezone,
+        );
     // Events Famfare itself added to this calendar are already on the family
     // calendar; syncing them back would show them twice
     const { data: copies } = await admin
@@ -96,6 +112,7 @@ export async function syncSource(sourceId: string, token?: string): Promise<"ok"
       ownerMemberId: source.owner_member_id,
       ownerName: source.family_members?.display_name ?? "Parent",
       mode: source.share_mode as ShareMode,
+      ...(isFeed ? { memberIds: source.default_member_ids, eventType: source.default_event_type as EventType } : {}),
     });
 
     if (rows.length > 0) {
@@ -181,7 +198,8 @@ export async function copyEventToCalendars(
   const failed: string[] = [];
   for (const source of sources ?? []) {
     const account = source.connected_accounts;
-    if (!source.can_write || !account || account.status !== "active" || !grantedAccess(account.scopes).calendarWrite) {
+    // Only a connected account's own calendars take new events (not feeds)
+    if (!source.can_write || !source.connected_account_id || !account || account.status !== "active" || !grantedAccess(account.scopes).calendarWrite) {
       failed.push(source.name);
       continue;
     }
@@ -215,7 +233,7 @@ export async function deleteEventCopies(eventId: string, familyId: string) {
     .eq("family_id", familyId);
   for (const copy of copies ?? []) {
     const source = copy.calendar_sources;
-    if (!source?.connected_accounts) continue;
+    if (!source?.connected_accounts || !source.connected_account_id) continue;
     try {
       const token = await getAccessToken(source.connected_account_id);
       if (!token) continue;
@@ -224,4 +242,15 @@ export async function deleteEventCopies(eventId: string, familyId: string) {
       console.error("Removing event copy failed", copy.id, error);
     }
   }
+}
+
+// Calendar feeds (iCal links) that are being shared, for the scheduled sync
+export async function feedSourcesToSync() {
+  const { data } = await createAdminClient()
+    .from("calendar_sources")
+    .select("id")
+    .not("ics_url", "is", null)
+    .neq("share_mode", "off")
+    .order("last_synced_at", { ascending: true, nullsFirst: true });
+  return (data ?? []).map((s) => s.id);
 }

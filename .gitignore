@@ -41,3 +41,8 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 .gstack/
+
+# Scratch output from local checks
+.layout-shots/
+.email-preview/
+.smoke-result.txt

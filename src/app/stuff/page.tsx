@@ -6,6 +6,7 @@ import { ProductArt } from "@/components/art/products";
 import { LiveRefresh } from "@/components/live-refresh";
 import { buttonClass, Card } from "@/components/ui";
 import { requireFamily } from "@/lib/dal";
+import { hasOpenList } from "@/lib/data/lists";
 import { listHouseholdItems } from "@/lib/data/stuff";
 import { restockState } from "@/lib/stuff";
 import { ItemDetails } from "./item-details";
@@ -26,7 +27,7 @@ async function Stuff({ searchParams }: Pick<PageProps<"/stuff">, "searchParams">
   const ctx = await requireFamily();
   const isParent = ctx.active.role === "parent";
   const { item: itemParam } = await searchParams;
-  const items = await listHouseholdItems(ctx.family.id);
+  const [items, hasList] = await Promise.all([listHouseholdItems(ctx.family.id), hasOpenList(ctx.family.id)]);
   const now = new Date();
 
   // Needed and due first, so they're easy to spot
@@ -83,6 +84,7 @@ async function Stuff({ searchParams }: Pick<PageProps<"/stuff">, "searchParams">
                   desktopHref={`/stuff?item=${item.id}`}
                   selected={item.id === selected?.id}
                   now={now.toISOString()}
+                  hasList={hasList}
                 />
               </li>
             ))}
@@ -94,6 +96,7 @@ async function Stuff({ searchParams }: Pick<PageProps<"/stuff">, "searchParams">
                 isParent={isParent}
                 now={now}
                 neededBy={ctx.members.find((m) => m.id === selected.needed_by_member_id)?.display_name}
+                hasList={hasList}
               />
             </aside>
           )}

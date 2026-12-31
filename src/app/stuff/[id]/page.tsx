@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { AppPage, FamilyChrome, PageHeader } from "@/components/app-shell";
 import { requireFamily } from "@/lib/dal";
+import { hasOpenList } from "@/lib/data/lists";
 import { getHouseholdItem } from "@/lib/data/stuff";
 import { ItemDetails } from "../item-details";
 
@@ -18,7 +19,7 @@ export default function StuffItemPage({ params }: PageProps<"/stuff/[id]">) {
 async function StuffItem({ params }: Pick<PageProps<"/stuff/[id]">, "params">) {
   const ctx = await requireFamily();
   const { id } = await params;
-  const item = await getHouseholdItem(ctx.family.id, id);
+  const [item, hasList] = await Promise.all([getHouseholdItem(ctx.family.id, id), hasOpenList(ctx.family.id)]);
   if (!item) notFound();
   return (
     <>
@@ -31,6 +32,7 @@ async function StuffItem({ params }: Pick<PageProps<"/stuff/[id]">, "params">) {
           now={new Date()}
           neededBy={ctx.members.find((m) => m.id === item.needed_by_member_id)?.display_name}
           showPicture
+          hasList={hasList}
         />
       </div>
     </>
