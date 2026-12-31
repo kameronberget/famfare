@@ -1,0 +1,7 @@
+// Only allow same-site relative paths for post-login redirects.
+export function safeNextPath(value: unknown, fallback = "/"): string {
+  if (typeof value !== "string" || !value.startsWith("/") || value.startsWith("//")) {
+    return fallback;
+  }
+  return value;
+}
